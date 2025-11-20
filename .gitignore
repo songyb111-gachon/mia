@@ -31,6 +31,10 @@ results_*/
 logs_*/
 *.log
 
+# Results and visualizations (optional - 결과를 git에 포함하려면 주석 처리)
+# results/
+# visualizations/
+
 # Jupyter Notebook
 .ipynb_checkpoints
 
@@ -47,4 +51,3 @@ Thumbs.db
 
 # HuggingFace cache
 .cache/
-

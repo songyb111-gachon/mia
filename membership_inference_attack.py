@@ -19,6 +19,10 @@ from datasets import load_dataset
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
 import warnings
+import json
+import csv
+from datetime import datetime
+import os
 warnings.filterwarnings('ignore')
 
 # 시드 설정
@@ -386,6 +390,45 @@ def run_experiment(dataset_name="wikitext2"):
     return results
 
 
+def save_results(results, dataset_name, output_dir="results"):
+    """
+    결과를 JSON과 CSV로 저장
+    """
+    # 출력 디렉토리 생성
+    os.makedirs(output_dir, exist_ok=True)
+    
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    
+    # JSON 저장
+    json_path = os.path.join(output_dir, f"mia_results_{dataset_name}_{timestamp}.json")
+    result_with_meta = {
+        "dataset": dataset_name,
+        "timestamp": timestamp,
+        "results": results
+    }
+    with open(json_path, 'w', encoding='utf-8') as f:
+        json.dump(result_with_meta, f, indent=2, ensure_ascii=False)
+    print(f"\n결과가 저장되었습니다: {json_path}")
+    
+    # CSV 저장
+    csv_path = os.path.join(output_dir, f"mia_results_{dataset_name}_{timestamp}.csv")
+    with open(csv_path, 'w', newline='', encoding='utf-8') as f:
+        writer = csv.writer(f)
+        writer.writerow(['Attack Method', 'Accuracy', 'Precision', 'Recall (TPR)', 'FPR', 'F1'])
+        for attack_name, metrics in results.items():
+            writer.writerow([
+                attack_name,
+                f"{metrics['Acc']:.4f}",
+                f"{metrics['Precision']:.4f}",
+                f"{metrics['Recall (TPR)']:.4f}",
+                f"{metrics['FPR']:.4f}",
+                f"{metrics['F1']:.4f}"
+            ])
+    print(f"결과가 저장되었습니다: {csv_path}")
+    
+    return json_path, csv_path
+
+
 if __name__ == "__main__":
     import argparse
     
@@ -393,11 +436,19 @@ if __name__ == "__main__":
     parser.add_argument("--dataset", type=str, default="wikitext2", 
                        choices=["wikitext2", "imdb", "agnews"],
                        help="사용할 데이터셋")
+    parser.add_argument("--save", action="store_true",
+                       help="결과를 파일로 저장")
+    parser.add_argument("--output-dir", type=str, default="results",
+                       help="결과 저장 디렉토리")
     
     args = parser.parse_args()
     
     # 실험 실행
     results = run_experiment(dataset_name=args.dataset)
+    
+    # 결과 저장
+    if args.save:
+        save_results(results, args.dataset, args.output_dir)
     
     print("\n실습 완료!")
 
